@@ -166,7 +166,7 @@ private fun ColumnScope.TransactionForm(state: AppUiState, viewModel: DrossDarij
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Jauns darījums", style = MaterialTheme.typography.headlineSmall)
-        Text("Komisija: 3% no preces cenas")
+        Text("Komisija: 3% tiek ieturēti no pārdevēja izmaksas")
         OutlinedTextField(state.item, viewModel::updateItem, label = { Text("Prece") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(state.seller, viewModel::updateSeller, label = { Text("Pārdevējs") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(state.amountText, viewModel::updateAmount, label = { Text("Preces cena eiro") }, modifier = Modifier.fillMaxWidth())
@@ -213,7 +213,7 @@ private fun CommissionBreakdown(quote: TransactionQuote) {
         ) {
             Text("Maksājuma sadalījums", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             MoneyLine("Preces cena", quote.itemAmount.money())
-            MoneyLine("Komisija (3%)", quote.commissionFee.money())
+            MoneyLine("Komisija no pārdevēja (3%)", quote.commissionFee.money())
             HorizontalDivider()
             MoneyLine("Pircējs maksā kopā", quote.buyerTotal.money(), bold = true)
             MoneyLine("Pārdevējs saņems", quote.sellerReceives.money(), bold = true)
@@ -257,7 +257,7 @@ private fun ColumnScope.TransactionDetail(state: AppUiState, viewModel: DrossDar
                 Text("Statuss: ${transaction.status.label()}", fontWeight = FontWeight.Bold)
                 HorizontalDivider()
                 MoneyLine("Preces cena", transaction.itemAmount.money())
-                MoneyLine("Komisija", transaction.commissionFee.money())
+                MoneyLine("Komisija no pārdevēja", transaction.commissionFee.money())
                 MoneyLine("Pircējs samaksāja", transaction.buyerTotal.money(), bold = true)
                 MoneyLine("Pārdevējs saņems", transaction.sellerReceives.money(), bold = true)
             }

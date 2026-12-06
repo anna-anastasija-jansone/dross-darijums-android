@@ -22,8 +22,8 @@ object CommissionCalculator {
         return TransactionQuote(
             itemAmount = normalizedAmount,
             commissionFee = commission,
-            buyerTotal = normalizedAmount.add(commission).setScale(2, RoundingMode.HALF_UP),
-            sellerReceives = normalizedAmount,
+            buyerTotal = normalizedAmount,
+            sellerReceives = normalizedAmount.subtract(commission).setScale(2, RoundingMode.HALF_UP),
         )
     }
 }

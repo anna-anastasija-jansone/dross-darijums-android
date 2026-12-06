@@ -8,7 +8,7 @@ Prototype: https://dross-darijums-anna-jansone.asnate-veinberga.chatgpt.site/
 
 1. Switch between buyer and seller demonstration roles.
 2. Buyer creates a transaction and enters the item, seller, and price.
-3. App calculates a 3% commission, the buyer total, and the seller payout.
+3. App deducts a 3% commission from the seller payout while the buyer pays the listed item price.
 4. Buyer reviews and simulates the protected payment, including loading, success, and error states.
 5. Seller opens the protected transaction and marks the item as shipped.
 6. Buyer confirms receipt only after shipment and completes the transaction.

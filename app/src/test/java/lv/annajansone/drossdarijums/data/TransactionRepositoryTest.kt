@@ -13,8 +13,8 @@ class TransactionRepositoryTest {
         seller = "Pārdevējs",
         itemAmount = BigDecimal("50.00"),
         commissionFee = BigDecimal("1.50"),
-        buyerTotal = BigDecimal("51.50"),
-        sellerReceives = BigDecimal("50.00"),
+        buyerTotal = BigDecimal("50.00"),
+        sellerReceives = BigDecimal("48.50"),
     )
 
     @Test
