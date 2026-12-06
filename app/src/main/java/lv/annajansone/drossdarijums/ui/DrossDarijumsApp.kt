@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import lv.annajansone.drossdarijums.data.DemoUser
 import lv.annajansone.drossdarijums.data.Transaction
 import lv.annajansone.drossdarijums.data.TransactionStatus
 import lv.annajansone.drossdarijums.domain.TransactionQuote
@@ -44,7 +45,7 @@ fun DrossDarijumsApp(viewModel: DrossDarijumsViewModel) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(":DD  Drošs Darījums", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            RoleSwitcher(state.currentRole, viewModel::switchRole)
+            UserSwitcher(state.currentUser, viewModel::switchUser)
             when (state.screen) {
                 AppScreen.LIST -> TransactionList(
                     transactions = state.transactions,
@@ -85,22 +86,22 @@ fun DrossDarijumsApp(viewModel: DrossDarijumsViewModel) {
 }
 
 @Composable
-private fun RoleSwitcher(role: UserRole, onRoleSelected: (UserRole) -> Unit) {
-    Text("Demonstrācijas loma", style = MaterialTheme.typography.labelLarge)
+private fun UserSwitcher(user: DemoUser, onUserSelected: (DemoUser) -> Unit) {
+    Text("Demonstrācijas lietotājs", style = MaterialTheme.typography.labelLarge)
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (role == UserRole.BUYER) {
-            Button(onClick = { onRoleSelected(UserRole.BUYER) }, modifier = Modifier.weight(1f).height(48.dp)) {
-                Text("Pircējs")
+        if (user == DemoUser.ANNA) {
+            Button(onClick = { onUserSelected(DemoUser.ANNA) }, modifier = Modifier.weight(1f).height(48.dp)) {
+                Text("Anna · pircēja")
             }
-            OutlinedButton(onClick = { onRoleSelected(UserRole.SELLER) }, modifier = Modifier.weight(1f).height(48.dp)) {
-                Text("Pārdevējs")
+            OutlinedButton(onClick = { onUserSelected(DemoUser.JANIS) }, modifier = Modifier.weight(1f).height(48.dp)) {
+                Text("Jānis · pārdevējs")
             }
         } else {
-            OutlinedButton(onClick = { onRoleSelected(UserRole.BUYER) }, modifier = Modifier.weight(1f).height(48.dp)) {
-                Text("Pircējs")
+            OutlinedButton(onClick = { onUserSelected(DemoUser.ANNA) }, modifier = Modifier.weight(1f).height(48.dp)) {
+                Text("Anna · pircēja")
             }
-            Button(onClick = { onRoleSelected(UserRole.SELLER) }, modifier = Modifier.weight(1f).height(48.dp)) {
-                Text("Pārdevējs")
+            Button(onClick = { onUserSelected(DemoUser.JANIS) }, modifier = Modifier.weight(1f).height(48.dp)) {
+                Text("Jānis · pārdevējs")
             }
         }
     }
@@ -129,7 +130,7 @@ private fun ColumnScope.TransactionList(
     } else {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
             items(transactions) { transaction ->
-                TransactionRow(transaction, onClick = { onOpen(transaction.id) })
+                TransactionRow(transaction, role, onClick = { onOpen(transaction.id) })
             }
         }
     }
@@ -141,7 +142,7 @@ private fun ColumnScope.TransactionList(
 }
 
 @Composable
-private fun TransactionRow(transaction: Transaction, onClick: () -> Unit) {
+private fun TransactionRow(transaction: Transaction, role: UserRole, onClick: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -149,10 +150,19 @@ private fun TransactionRow(transaction: Transaction, onClick: () -> Unit) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(transaction.item, fontWeight = FontWeight.Bold)
-                Text(transaction.seller)
+                Text(
+                    if (role == UserRole.BUYER) {
+                        "Pārdevējs: ${transaction.seller.displayName}"
+                    } else {
+                        "Pircējs: ${transaction.buyer.displayName}"
+                    },
+                )
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(transaction.buyerTotal.money(), fontWeight = FontWeight.Bold)
+                Text(
+                    if (role == UserRole.BUYER) transaction.buyerTotal.money() else transaction.sellerReceives.money(),
+                    fontWeight = FontWeight.Bold,
+                )
                 Text(transaction.status.label())
             }
         }
@@ -168,7 +178,13 @@ private fun ColumnScope.TransactionForm(state: AppUiState, viewModel: DrossDarij
         Text("Jauns darījums", style = MaterialTheme.typography.headlineSmall)
         Text("Komisija: 3% tiek ieturēti no pārdevēja izmaksas")
         OutlinedTextField(state.item, viewModel::updateItem, label = { Text("Prece") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(state.seller, viewModel::updateSeller, label = { Text("Pārdevējs") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            value = state.seller,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text("Pārdevējs (demonstrācijas konts)") },
+            modifier = Modifier.fillMaxWidth(),
+        )
         OutlinedTextField(state.amountText, viewModel::updateAmount, label = { Text("Preces cena eiro") }, modifier = Modifier.fillMaxWidth())
         state.validationError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(onClick = viewModel::review, modifier = Modifier.fillMaxWidth().height(48.dp)) {
@@ -252,7 +268,8 @@ private fun ColumnScope.TransactionDetail(state: AppUiState, viewModel: DrossDar
             ) {
                 Text(transaction.item, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("Darījuma Nr.: ${transaction.id}")
-                Text("Pārdevējs: ${transaction.seller}")
+                Text("Pircējs: ${transaction.buyer.displayName}")
+                Text("Pārdevējs: ${transaction.seller.displayName}")
                 Text("Datums: ${transaction.createdAt}")
                 Text("Statuss: ${transaction.status.label()}", fontWeight = FontWeight.Bold)
                 HorizontalDivider()

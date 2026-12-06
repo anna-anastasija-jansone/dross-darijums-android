@@ -10,12 +10,24 @@ class TransactionRepositoryTest {
     private fun transaction() = Transaction(
         id = "DD-TEST",
         item = "Austiņas",
-        seller = "Pārdevējs",
+        buyer = DemoUser.ANNA,
+        seller = DemoUser.JANIS,
         itemAmount = BigDecimal("50.00"),
         commissionFee = BigDecimal("1.50"),
         buyerTotal = BigDecimal("50.00"),
         sellerReceives = BigDecimal("48.50"),
     )
+
+    @Test
+    fun `transaction appears only in each participants matching list`() {
+        val repository = TransactionRepository()
+        repository.add(transaction())
+
+        assertEquals(listOf("DD-TEST"), repository.purchasesFor(DemoUser.ANNA).map { it.id })
+        assertEquals(emptyList<Transaction>(), repository.salesFor(DemoUser.ANNA))
+        assertEquals(listOf("DD-TEST"), repository.salesFor(DemoUser.JANIS).map { it.id })
+        assertEquals(emptyList<Transaction>(), repository.purchasesFor(DemoUser.JANIS))
+    }
 
     @Test
     fun `protected transaction cannot be completed before it is shipped`() {

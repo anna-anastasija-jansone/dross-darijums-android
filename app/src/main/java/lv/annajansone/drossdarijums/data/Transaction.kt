@@ -10,10 +10,16 @@ enum class TransactionStatus {
     COMPLETED,
 }
 
+enum class DemoUser(val displayName: String) {
+    ANNA("Anna"),
+    JANIS("Jānis"),
+}
+
 data class Transaction(
     val id: String = "DD-${UUID.randomUUID().toString().take(6).uppercase()}",
     val item: String,
-    val seller: String,
+    val buyer: DemoUser,
+    val seller: DemoUser,
     val itemAmount: BigDecimal,
     val commissionFee: BigDecimal,
     val buyerTotal: BigDecimal,

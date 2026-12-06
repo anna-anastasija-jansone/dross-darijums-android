@@ -5,6 +5,12 @@ class TransactionRepository {
 
     fun all(): List<Transaction> = transactions.toList()
 
+    fun purchasesFor(user: DemoUser): List<Transaction> =
+        transactions.filter { it.buyer == user }
+
+    fun salesFor(user: DemoUser): List<Transaction> =
+        transactions.filter { it.seller == user }
+
     fun find(id: String): Transaction? = transactions.find { it.id == id }
 
     fun add(transaction: Transaction) {

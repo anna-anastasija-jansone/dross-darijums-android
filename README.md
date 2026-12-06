@@ -6,13 +6,14 @@ Prototype: https://dross-darijums-anna-jansone.asnate-veinberga.chatgpt.site/
 
 ## Current vertical slice
 
-1. Switch between buyer and seller demonstration roles.
+1. Switch between the separate demo users Anna (buyer) and Jānis (seller).
 2. Buyer creates a transaction and enters the item, seller, and price.
 3. App deducts a 3% commission from the seller payout while the buyer pays the listed item price.
 4. Buyer reviews and simulates the protected payment, including loading, success, and error states.
 5. Seller opens the protected transaction and marks the item as shipped.
 6. Buyer confirms receipt only after shipment and completes the transaction.
 7. Transaction history displays the controlled `Protected → Shipped → Completed` status sequence.
+8. Each user sees the transaction only in the matching purchases or sales list, with the appropriate counterparty and amount.
 
 Transactions are kept in memory and reset when the app process is stopped.
 

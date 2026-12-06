@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import lv.annajansone.drossdarijums.data.DemoUser
 import lv.annajansone.drossdarijums.data.Transaction
 import lv.annajansone.drossdarijums.data.TransactionRepository
 import lv.annajansone.drossdarijums.data.TransactionStatus
@@ -27,9 +28,9 @@ enum class AppScreen {
 
 data class AppUiState(
     val screen: AppScreen = AppScreen.LIST,
-    val currentRole: UserRole = UserRole.BUYER,
+    val currentUser: DemoUser = DemoUser.ANNA,
     val item: String = "",
-    val seller: String = "",
+    val seller: String = DemoUser.JANIS.displayName,
     val amountText: String = "",
     val quote: TransactionQuote? = null,
     val validationError: String? = null,
@@ -37,14 +38,17 @@ data class AppUiState(
     val transactions: List<Transaction> = emptyList(),
     val selectedTransactionId: String? = null,
     val showCompletionConfirmation: Boolean = false,
-)
+) {
+    val currentRole: UserRole
+        get() = if (currentUser == DemoUser.ANNA) UserRole.BUYER else UserRole.SELLER
+}
 
 class DrossDarijumsViewModel : ViewModel() {
     private val repository = TransactionRepository()
     var uiState by mutableStateOf(AppUiState())
         private set
 
-    fun switchRole(role: UserRole) {
+    fun switchUser(user: DemoUser) {
         val buyerOnlyScreen = uiState.screen in setOf(
             AppScreen.CREATE,
             AppScreen.REVIEW,
@@ -52,14 +56,14 @@ class DrossDarijumsViewModel : ViewModel() {
             AppScreen.SUCCESS,
             AppScreen.ERROR,
         )
-        uiState = if (role == UserRole.SELLER && buyerOnlyScreen) {
-            AppUiState(currentRole = role, transactions = repository.all())
+        uiState = if (user == DemoUser.JANIS && buyerOnlyScreen) {
+            AppUiState(currentUser = user, transactions = visibleTransactions(user))
         } else {
             uiState.copy(
-                currentRole = role,
+                currentUser = user,
                 showCompletionConfirmation = false,
                 statusMessage = null,
-                transactions = repository.all(),
+                transactions = visibleTransactions(user),
             )
         }
     }
@@ -71,17 +75,13 @@ class DrossDarijumsViewModel : ViewModel() {
         }
         uiState = AppUiState(
             screen = AppScreen.CREATE,
-            currentRole = uiState.currentRole,
-            transactions = repository.all(),
+            currentUser = uiState.currentUser,
+            transactions = visibleTransactions(uiState.currentUser),
         )
     }
 
     fun updateItem(value: String) {
         uiState = uiState.copy(item = value, validationError = null, quote = null)
-    }
-
-    fun updateSeller(value: String) {
-        uiState = uiState.copy(seller = value, validationError = null, quote = null)
     }
 
     fun updateAmount(value: String) {
@@ -121,37 +121,41 @@ class DrossDarijumsViewModel : ViewModel() {
         repository.add(
             Transaction(
                 item = uiState.item,
-                seller = uiState.seller,
+                buyer = DemoUser.ANNA,
+                seller = DemoUser.JANIS,
                 itemAmount = quote.itemAmount,
                 commissionFee = quote.commissionFee,
                 buyerTotal = quote.buyerTotal,
                 sellerReceives = quote.sellerReceives,
             ),
         )
-        uiState = uiState.copy(screen = AppScreen.SUCCESS, transactions = repository.all())
+        uiState = uiState.copy(
+            screen = AppScreen.SUCCESS,
+            transactions = visibleTransactions(uiState.currentUser),
+        )
     }
 
     fun backToList() {
         uiState = AppUiState(
-            currentRole = uiState.currentRole,
-            transactions = repository.all(),
+            currentUser = uiState.currentUser,
+            transactions = visibleTransactions(uiState.currentUser),
         )
     }
 
     fun openTransaction(id: String) {
-        if (repository.find(id) == null) return
+        if (visibleTransactions(uiState.currentUser).none { it.id == id }) return
         uiState = uiState.copy(
             screen = AppScreen.DETAIL,
             selectedTransactionId = id,
             showCompletionConfirmation = false,
             statusMessage = null,
-            transactions = repository.all(),
+            transactions = visibleTransactions(uiState.currentUser),
         )
     }
 
     fun markSelectedAsShipped() {
         val transaction = selectedTransaction() ?: return
-        if (uiState.currentRole != UserRole.SELLER) {
+        if (uiState.currentUser != transaction.seller) {
             uiState = uiState.copy(statusMessage = "Tikai pārdevējs var atzīmēt preci kā nosūtītu.")
             return
         }
@@ -163,14 +167,14 @@ class DrossDarijumsViewModel : ViewModel() {
         uiState = uiState.copy(
             selectedTransactionId = shipped.id,
             statusMessage = "Prece atzīmēta kā nosūtīta.",
-            transactions = repository.all(),
+            transactions = visibleTransactions(uiState.currentUser),
         )
     }
 
     fun requestCompletion() {
         val transaction = selectedTransaction() ?: return
         when {
-            uiState.currentRole != UserRole.BUYER -> {
+            uiState.currentUser != transaction.buyer -> {
                 uiState = uiState.copy(statusMessage = "Tikai pircējs var apstiprināt preces saņemšanu.")
             }
             transaction.status != TransactionStatus.SHIPPED -> {
@@ -186,7 +190,7 @@ class DrossDarijumsViewModel : ViewModel() {
 
     fun completeSelectedTransaction() {
         val transaction = selectedTransaction() ?: return
-        if (uiState.currentRole != UserRole.BUYER || transaction.status != TransactionStatus.SHIPPED) {
+        if (uiState.currentUser != transaction.buyer || transaction.status != TransactionStatus.SHIPPED) {
             dismissCompletion()
             return
         }
@@ -196,10 +200,19 @@ class DrossDarijumsViewModel : ViewModel() {
             selectedTransactionId = completed.id,
             showCompletionConfirmation = false,
             statusMessage = null,
-            transactions = repository.all(),
+            transactions = visibleTransactions(uiState.currentUser),
         )
     }
 
-    fun selectedTransaction(): Transaction? =
-        uiState.selectedTransactionId?.let(repository::find)
+    fun selectedTransaction(): Transaction? {
+        val transaction = uiState.selectedTransactionId?.let(repository::find) ?: return null
+        return transaction.takeIf {
+            it.buyer == uiState.currentUser || it.seller == uiState.currentUser
+        }
+    }
+
+    private fun visibleTransactions(user: DemoUser): List<Transaction> = when (user) {
+        DemoUser.ANNA -> repository.purchasesFor(user)
+        DemoUser.JANIS -> repository.salesFor(user)
+    }
 }
