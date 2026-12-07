@@ -147,10 +147,17 @@ private fun ColumnScope.TransactionList(
 private fun TransactionRow(transaction: Transaction, role: UserRole, onClick: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(
-            containerColor = transaction.status.containerColor(),
-            contentColor = StatusCardContent,
-        ),
+        colors = when (transaction.status) {
+            TransactionStatus.PROTECTED -> CardDefaults.cardColors(
+                containerColor = Color(0xFFFFB74D).copy(alpha = 0.24f),
+                contentColor = StatusCardContent,
+            )
+            TransactionStatus.SHIPPED -> CardDefaults.cardColors(
+                containerColor = Color(0xFF64B5F6).copy(alpha = 0.18f),
+                contentColor = StatusCardContent,
+            )
+            TransactionStatus.COMPLETED -> CardDefaults.cardColors()
+        },
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -390,11 +397,5 @@ private fun TransactionStatus.label(): String = when (this) {
 }
 
 private val StatusCardContent = Color(0xFFFFF4DB)
-
-private fun TransactionStatus.containerColor(): Color = when (this) {
-    TransactionStatus.PROTECTED -> Color(0xFFFFB74D).copy(alpha = 0.24f)
-    TransactionStatus.SHIPPED -> Color(0xFF64B5F6).copy(alpha = 0.18f)
-    TransactionStatus.COMPLETED -> Color(0xFF2F6347)
-}
 
 private fun java.math.BigDecimal.money(): String = toPlainString() + " €"
