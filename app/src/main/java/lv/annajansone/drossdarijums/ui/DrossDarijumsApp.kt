@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -143,7 +145,13 @@ private fun ColumnScope.TransactionList(
 
 @Composable
 private fun TransactionRow(transaction: Transaction, role: UserRole, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(
+            containerColor = transaction.status.containerColor(),
+            contentColor = StatusCardContent,
+        ),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -379,6 +387,14 @@ private fun TransactionStatus.label(): String = when (this) {
     TransactionStatus.PROTECTED -> "Aizsargāts"
     TransactionStatus.SHIPPED -> "Nosūtīts"
     TransactionStatus.COMPLETED -> "Pabeigts"
+}
+
+private val StatusCardContent = Color(0xFFFFF4DB)
+
+private fun TransactionStatus.containerColor(): Color = when (this) {
+    TransactionStatus.PROTECTED -> Color(0xFFFFB74D).copy(alpha = 0.24f)
+    TransactionStatus.SHIPPED -> Color(0xFF64B5F6).copy(alpha = 0.18f)
+    TransactionStatus.COMPLETED -> Color(0xFF2F6347)
 }
 
 private fun java.math.BigDecimal.money(): String = toPlainString() + " €"
