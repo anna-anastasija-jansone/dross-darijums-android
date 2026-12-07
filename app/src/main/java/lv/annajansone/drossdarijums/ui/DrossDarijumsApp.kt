@@ -149,7 +149,7 @@ private fun TransactionRow(transaction: Transaction, role: UserRole, onClick: ()
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         colors = when (transaction.status) {
             TransactionStatus.PROTECTED -> CardDefaults.cardColors(
-                containerColor = Color(0xFFFFB74D).copy(alpha = 0.24f),
+                containerColor = Color(0xFFD7B07A).copy(alpha = 0.18f),
                 contentColor = StatusCardContent,
             )
             TransactionStatus.SHIPPED -> CardDefaults.cardColors(
